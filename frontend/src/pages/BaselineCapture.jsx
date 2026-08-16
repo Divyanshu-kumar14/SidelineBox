@@ -137,7 +137,16 @@ export default function BaselineCapture() {
     }
   };
 
-  if (!athlete) return <div className="p-8 animate-pulse text-slate-400">Loading...</div>;
+  if (!athlete) {
+    // Skeleton placeholder while the athlete loads
+    return (
+      <div className="max-w-3xl mx-auto space-y-8" role="status" aria-live="polite" aria-label="Loading baseline capture">
+        <div className="h-8 w-64 bg-slate-700/60 animate-pulse rounded-lg" />
+        <div className="h-4 w-56 bg-slate-700/40 animate-pulse rounded-lg" />
+        <div className="h-72 bg-slate-800/50 border border-slate-700 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4">
@@ -170,7 +179,7 @@ export default function BaselineCapture() {
           </div>
           <button 
             onClick={() => setStep(1)}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-medium transition-colors"
+            className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.98]"
           >
             I Understand, Continue
           </button>
@@ -193,7 +202,7 @@ export default function BaselineCapture() {
               <canvas ref={canvasRef} className="w-full h-full" width={600} height={128} />
               {!isRecording && !audioBlob && (
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm">
-                  <span className="text-slate-500 font-medium">Waveform will appear here</span>
+                  <span className="text-slate-400 font-medium">Waveform will appear here</span>
                 </div>
               )}
             </div>
@@ -238,7 +247,14 @@ export default function BaselineCapture() {
               <p className="text-slate-400">Position your face in the center. Follow the red dot with your eyes without moving your head.</p>
             </div>
             
-            <Suspense fallback={<div className="h-64 flex items-center justify-center text-slate-500">Loading vision model…</div>}>
+            <Suspense fallback={
+              <div className="h-64 flex items-center justify-center" role="status" aria-label="Loading vision model">
+                <div className="flex items-center gap-3 text-slate-400">
+                  <div className="w-5 h-5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                  <span className="text-sm">Loading vision model…</span>
+                </div>
+              </div>
+            }>
               <SmoothPursuitTest onComplete={submitOcular} />
             </Suspense>
           </div>

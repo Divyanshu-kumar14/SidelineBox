@@ -145,7 +145,16 @@ export default function SidelineTest() {
     await submitTest(audioBlob, ocularData.current);
   };
 
-  if (!athlete) return <div className="p-8 text-slate-400">Loading...</div>;
+  if (!athlete) {
+    // Skeleton placeholder while the athlete loads
+    return (
+      <div className="max-w-3xl mx-auto space-y-8" role="status" aria-live="polite" aria-label="Loading assessment">
+        <div className="h-8 w-80 bg-slate-700/60 animate-pulse rounded-lg" />
+        <div className="h-4 w-48 bg-slate-700/40 animate-pulse rounded-lg" />
+        <div className="h-72 bg-slate-800/50 border border-slate-700 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4">
@@ -162,7 +171,7 @@ export default function SidelineTest() {
           <div className="flex items-center gap-4 bg-slate-800 px-4 py-2 rounded-lg border border-slate-700">
             <span className="text-sm font-medium text-slate-300">Demo Mode</span>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" className="sr-only peer" checked={isDemo} onChange={() => setIsDemo(!isDemo)} />
+              <input type="checkbox" aria-label="Toggle demo mode" className="sr-only peer" checked={isDemo} onChange={() => setIsDemo(!isDemo)} />
               <div className="w-11 h-6 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
             </label>
           </div>
@@ -183,7 +192,7 @@ export default function SidelineTest() {
           <div className="grid md:grid-cols-2 gap-4">
             <button
               onClick={() => runMockScenario(false)}
-              className="bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 px-6 py-5 rounded-xl font-semibold transition-all text-left space-y-1"
+              className="bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 px-6 py-5 rounded-xl font-semibold transition-all text-left space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 active:scale-[0.99]"
             >
               <span className="block text-lg">Healthy Scenario</span>
               <span className="block text-sm font-normal text-emerald-200/70">
@@ -192,7 +201,7 @@ export default function SidelineTest() {
             </button>
             <button
               onClick={() => runMockScenario(true)}
-              className="bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 px-6 py-5 rounded-xl font-semibold transition-all text-left space-y-1"
+              className="bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 px-6 py-5 rounded-xl font-semibold transition-all text-left space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 active:scale-[0.99]"
             >
               <span className="block text-lg">Acute Trauma Scenario</span>
               <span className="block text-sm font-normal text-red-200/70">
@@ -236,7 +245,7 @@ export default function SidelineTest() {
             <canvas ref={canvasRef} className="w-full h-full" width={600} height={128} />
             {!isRecording && !audioBlob && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm">
-                <span className="text-slate-500 font-medium">Waveform will appear here</span>
+                <span className="text-slate-400 font-medium">Waveform will appear here</span>
               </div>
             )}
           </div>
@@ -279,15 +288,22 @@ export default function SidelineTest() {
             <p className="text-slate-400">Position your face in the center. Follow the red dot with your eyes without moving your head.</p>
           </div>
           
-          <Suspense fallback={<div className="h-64 flex items-center justify-center text-slate-500">Loading vision model…</div>}>
+          <Suspense fallback={
+            <div className="h-64 flex items-center justify-center" role="status" aria-label="Loading vision model">
+              <div className="flex items-center gap-3 text-slate-400">
+                <div className="w-5 h-5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                <span className="text-sm">Loading vision model…</span>
+              </div>
+            </div>
+          }>
             <SmoothPursuitTest onComplete={finishOcular} />
           </Suspense>
         </div>
       )}
 
       {step === 3 && (
-        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-12 text-center space-y-6">
-          <div className="animate-spin w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full mx-auto" />
+        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-12 text-center space-y-6" role="status" aria-live="polite">
+          <div className="animate-spin w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full mx-auto" aria-hidden="true" />
           <div>
             <h3 className="text-2xl font-bold animate-pulse">Computing Inference</h3>
             <p className="text-slate-400 mt-2">

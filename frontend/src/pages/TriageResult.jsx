@@ -36,9 +36,33 @@ export default function TriageResult() {
       });
   }, [id, testId]);
 
-  if (!athlete) return <div className="p-8 text-slate-400">Loading...</div>;
-  if (error) return <div className="p-8 text-slate-400">{error}</div>;
-  if (!result) return <div className="p-8 text-slate-400">Loading results...</div>;
+  // Error takes precedence over loading: when the history fallback finds no
+  // matching test, `result` stays null, so check error BEFORE the loading gate.
+  if (error) return <div className="p-8 text-slate-400" role="alert">{error}</div>;
+
+  if (!athlete || !result) {
+    // Skeleton placeholders (ARIA: role="status" + aria-live announce "loading" once)
+    return (
+      <div className="max-w-3xl mx-auto space-y-6" role="status" aria-live="polite" aria-label="Loading test result">
+        <div className="p-8 rounded-3xl border border-slate-700/50 bg-slate-800/40 space-y-6">
+          <div className="w-24 h-24 rounded-full bg-slate-700/60 animate-pulse mx-auto" />
+          <div className="space-y-3 text-center">
+            <div className="h-8 w-2/3 bg-slate-700/60 animate-pulse rounded-lg mx-auto" />
+            <div className="h-4 w-1/2 bg-slate-700/40 animate-pulse rounded-lg mx-auto" />
+          </div>
+        </div>
+        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6">
+          <div className="h-4 w-24 bg-slate-700/40 animate-pulse rounded mb-3" />
+          <div className="h-6 w-48 bg-slate-700/60 animate-pulse rounded" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="h-24 bg-slate-800/50 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   const isGreen = result.triage_status === 'green';
   const isYellow = result.triage_status === 'yellow';
@@ -59,13 +83,18 @@ export default function TriageResult() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4">
-      {/* Hero Banner */}
-      <div className={`p-8 rounded-3xl border text-center space-y-6 ${
-        isGreen ? 'bg-emerald-950/30 border-emerald-500/30' :
-        isYellow ? 'bg-yellow-950/30 border-yellow-500/30' :
-        'bg-red-950/30 border-red-500/30'
-      }`}>
-        <div className="flex justify-center">
+      {/* Hero Banner — aria-live region so screen readers announce the verdict */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label={`Triage verdict: ${title}`}
+        className={`p-8 rounded-3xl border text-center space-y-6 ${
+          isGreen ? 'bg-emerald-950/30 border-emerald-500/30' :
+          isYellow ? 'bg-yellow-950/30 border-yellow-500/30' :
+          'bg-red-950/30 border-red-500/30'
+        }`}
+      >
+        <div className="flex justify-center" aria-hidden="true">
           {isGreen && <CheckCircle className="w-24 h-24 text-emerald-500" />}
           {isYellow && <Activity className="w-24 h-24 text-yellow-500" />}
           {isRed && <ShieldAlert className="w-24 h-24 text-red-500 animate-pulse" />}
@@ -102,7 +131,7 @@ export default function TriageResult() {
 
       {/* Mandatory framing — never a bare verdict */}
       <div className="flex gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-200/90 text-sm">
-        <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
         <p>
           <strong>Screening flag only. Not a medical diagnosis.</strong> When in doubt, sit them
           out — refer to a licensed medical professional.
@@ -113,7 +142,7 @@ export default function TriageResult() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button 
           onClick={() => navigate(`/athlete/${id}/triage/${testId}/breakdown`, { state: { result } })}
-          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group"
+          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.99]"
         >
           <div className="text-left">
             <h3 className="font-bold text-lg">Biomarker Breakdown</h3>
@@ -124,7 +153,7 @@ export default function TriageResult() {
         
         <button 
           onClick={() => navigate(`/athlete/${id}/history`)}
-          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group"
+          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.99]"
         >
           <div className="text-left">
             <h3 className="font-bold text-lg">Longitudinal Trend</h3>
@@ -135,7 +164,7 @@ export default function TriageResult() {
 
         <button 
           onClick={() => navigate(`/athlete/${id}/triage/${testId}/report`, { state: { result } })}
-          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group"
+          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between p-6 rounded-2xl transition-all group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.99]"
         >
           <div className="text-left">
             <h3 className="font-bold text-lg">Print / Export PDF</h3>
@@ -148,7 +177,7 @@ export default function TriageResult() {
       <div className="pt-8 flex justify-center">
         <button 
           onClick={() => navigate('/roster')}
-          className="text-slate-400 hover:text-white font-medium"
+          className="text-slate-400 hover:text-white font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 rounded-lg px-3 py-2 transition-all"
         >
           Return to Roster
         </button>

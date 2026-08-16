@@ -1,5 +1,6 @@
 import { Routes, Route, Link } from 'react-router-dom';
 import Landing from './pages/Landing';
+import Science from './pages/Science';
 import AthleteRoster from './pages/AthleteRoster';
 import BaselineCapture from './pages/BaselineCapture';
 import SidelineTest from './pages/SidelineTest';
@@ -18,6 +19,9 @@ function App() {
             Sideline<span className="text-blue-500">Box</span>
           </Link>
           <nav className="flex gap-4 text-sm font-medium text-slate-400">
+            <Link to="/science" className="hover:text-slate-50 transition-colors">
+              Science
+            </Link>
             <Link to="/roster" className="hover:text-slate-50 transition-colors">
               Roster
             </Link>
@@ -29,6 +33,7 @@ function App() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-8 relative">
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/science" element={<Science />} />
           <Route path="/roster" element={<AthleteRoster />} />
           <Route path="/athlete/:id/baseline" element={<BaselineCapture />} />
           <Route path="/athlete/:id/test" element={<SidelineTest />} />

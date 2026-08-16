@@ -35,14 +35,31 @@ export default function Report() {
   }, [id, testId]);
 
   if (!athlete || !result) {
-    return (
-      <div className="p-8 text-slate-400">
-        {error || 'Loading report...'}
-        {!error && (
+    if (error) {
+      return (
+        <div className="p-8 text-slate-400" role="alert">
+          {error}
           <button onClick={() => window.print()} className="mt-4 block bg-blue-600 px-4 py-2 rounded-lg text-white">
             Print
           </button>
-        )}
+        </div>
+      );
+    }
+    // Skeleton placeholder while the report loads
+    return (
+      <div className="max-w-3xl mx-auto space-y-6" role="status" aria-live="polite" aria-label="Loading report">
+        <div className="p-8 rounded-3xl border border-slate-700/50 bg-slate-800/40 space-y-6">
+          <div className="w-20 h-20 rounded-full bg-slate-700/60 animate-pulse mx-auto" />
+          <div className="space-y-3 text-center">
+            <div className="h-7 w-2/3 bg-slate-700/60 animate-pulse rounded-lg mx-auto" />
+            <div className="h-4 w-1/2 bg-slate-700/40 animate-pulse rounded-lg mx-auto" />
+          </div>
+        </div>
+        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 space-y-3">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="h-4 bg-slate-700/40 animate-pulse rounded" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -74,7 +91,7 @@ export default function Report() {
       <div className="print:hidden flex justify-end">
         <button
           onClick={() => window.print()}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-medium"
+          className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.98]"
         >
           Print / Save as PDF
         </button>
