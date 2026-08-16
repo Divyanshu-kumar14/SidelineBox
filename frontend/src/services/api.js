@@ -81,4 +81,47 @@ export const api = {
     }
     return res.json();
   },
+
+  getInjuries: async (id) => {
+    const res = await fetch(`${API_BASE}/athletes/${id}/injuries`);
+    return res.json();
+  },
+
+  addInjury: async (id, data) => {
+    const res = await fetch(`${API_BASE}/athletes/${id}/injuries`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || "Failed to add injury record");
+    }
+    return res.json();
+  },
+
+  deleteInjury: async (athleteId, injuryId) => {
+    const res = await fetch(`${API_BASE}/athletes/${athleteId}/injuries/${injuryId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || "Failed to delete injury record");
+    }
+    return res.json();
+  },
+
+  exportHistoryCsv: async (id) => {
+    const res = await fetch(`${API_BASE}/athletes/${id}/history.csv`);
+    if (!res.ok) throw new Error("Export failed");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sidelinebox_history_${id}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 };

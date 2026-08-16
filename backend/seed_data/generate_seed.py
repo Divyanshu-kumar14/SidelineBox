@@ -9,6 +9,7 @@ from app.database import SessionLocal, engine, Base
 from app.models.athlete import Athlete
 from app.models.baseline_trial import BaselineTrial
 from app.models.sideline_test import SidelineTest
+from app.models.injury import PriorInjury
 from app.services.scoring import compute_baseline_stats, compute_all_z_scores, triage
 from app.utils.audio_validation import validate_and_clean_audio
 from app.services.audio_pipeline import extract_audio_features
@@ -169,6 +170,19 @@ def main():
     ])
     db.commit()
     print("Athlete B (Trauma) Timeline Seeded: green x5 -> red -> yellow -> green")
+    
+    # Casey: one cleared prior concussion (context for the demo narrative).
+    # Injury records are display/context data only — they never enter the
+    # z-score or triage math, so this cannot change the story colors above.
+    db.add(PriorInjury(
+        athlete_id=athlete_b.id,
+        injury_date=datetime.utcnow() - timedelta(days=400),
+        injury_type="concussion",
+        cleared=True,
+        notes="Cleared after 9 days; no lingering symptoms.",
+    ))
+    db.commit()
+    print("Athlete B (Trauma) Prior Injury Seeded: 1 cleared concussion")
     
     db.close()
     print("Done seeding data.")

@@ -1,5 +1,7 @@
+import csv
+import io
 import json
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -144,3 +146,45 @@ def get_history(athlete_id: int, db: Session = Depends(get_db)):
     ).order_by(SidelineTest.tested_at.desc()).all()
     
     return tests
+
+@router.get("/history.csv")
+def get_history_csv(athlete_id: int, db: Session = Depends(get_db)):
+    """Export the athlete's full test timeline as CSV (chronological).
+
+    Designed for records/handoff: raw feature values, z-scores, and the
+    triage verdict per test, one row per test.
+    """
+    athlete = db.query(Athlete).filter(Athlete.id == athlete_id).first()
+    if not athlete:
+        raise HTTPException(status_code=404, detail="Athlete not found")
+
+    tests = db.query(SidelineTest).filter(
+        SidelineTest.athlete_id == athlete_id
+    ).order_by(SidelineTest.tested_at.asc()).all()
+
+    feature_cols = [
+        "jitter", "shimmer", "f0_stability", "pause_distribution",
+        "ear_stability", "pursuit_latency", "fixation_stability",
+    ]
+    z_cols = [
+        "z_jitter", "z_shimmer", "z_f0_stability", "z_pause_distribution",
+        "z_ear_stability", "z_pursuit_latency", "z_fixation_stability",
+    ]
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["tested_at", "triage_result", *feature_cols, *z_cols])
+    for t in tests:
+        writer.writerow([
+            t.tested_at.isoformat() if t.tested_at else "",
+            t.triage_result or "",
+            *(getattr(t, c) for c in feature_cols),
+            *(getattr(t, c) for c in z_cols),
+        ])
+
+    filename = f"sidelinebox_history_{athlete.name.replace(' ', '_')}_{athlete_id}.csv"
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

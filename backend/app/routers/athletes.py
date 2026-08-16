@@ -6,7 +6,9 @@ from typing import List
 from app.database import get_db
 from app.models.athlete import Athlete
 from app.models.baseline_trial import BaselineTrial
+from app.models.injury import PriorInjury
 from app.schemas.athlete import AthleteCreate, AthleteResponse, BaselineStatus
+from app.schemas.injury import InjuryCreate, InjuryResponse
 
 router = APIRouter(
     prefix="/athletes",
@@ -100,3 +102,45 @@ def get_athlete(athlete_id: int, db: Session = Depends(get_db)):
         "baseline_status": status
     }
     return AthleteResponse(**athlete_dict)
+
+# ---------------------------------------------------------------------------
+# Prior-injury history (triage *context* only — never part of the z-score math)
+# ---------------------------------------------------------------------------
+
+def _get_athlete_or_404(db: Session, athlete_id: int) -> Athlete:
+    athlete = db.query(Athlete).filter(Athlete.id == athlete_id).first()
+    if not athlete:
+        raise HTTPException(status_code=404, detail="Athlete not found")
+    return athlete
+
+@router.get("/{athlete_id}/injuries", response_model=List[InjuryResponse])
+def get_injuries(athlete_id: int, db: Session = Depends(get_db)):
+    _get_athlete_or_404(db, athlete_id)
+    return (
+        db.query(PriorInjury)
+        .filter(PriorInjury.athlete_id == athlete_id)
+        .order_by(PriorInjury.injury_date.desc())
+        .all()
+    )
+
+@router.post("/{athlete_id}/injuries", response_model=InjuryResponse)
+def add_injury(athlete_id: int, injury: InjuryCreate, db: Session = Depends(get_db)):
+    _get_athlete_or_404(db, athlete_id)
+    db_injury = PriorInjury(athlete_id=athlete_id, **injury.model_dump())
+    db.add(db_injury)
+    db.commit()
+    db.refresh(db_injury)
+    return db_injury
+
+@router.delete("/{athlete_id}/injuries/{injury_id}")
+def delete_injury(athlete_id: int, injury_id: int, db: Session = Depends(get_db)):
+    db_injury = (
+        db.query(PriorInjury)
+        .filter(PriorInjury.id == injury_id, PriorInjury.athlete_id == athlete_id)
+        .first()
+    )
+    if not db_injury:
+        raise HTTPException(status_code=404, detail="Injury record not found")
+    db.delete(db_injury)
+    db.commit()
+    return {"status": "ok"}
