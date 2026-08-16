@@ -208,7 +208,9 @@ def seed_timeline(db, athlete_id, stats, plan):
     Latency is targeted as mean + delta_sigmas * sd so colors are deterministic
     regardless of random baseline draws (proven pattern from the old seed)."""
     for days_ago, scenario, sigmas in plan:
-        latency = stats["pursuit_latency"]["mean"] + sigmas * stats["pursuit_latency"]["sd"]
+        latency = stats["pursuit_latency"]["mean"] + sigmas * max(
+            stats["pursuit_latency"]["sd"], settings.MIN_SD_FLOORS["pursuit_latency"]
+        )
         if scenario == "trauma":
             tone, ear_std, fix = sa.TRAUMA_TONE, 0.009, 0.005
         else:
