@@ -1,0 +1,15 @@
+fastapi>=0.111
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.0
+pydantic-settings
+librosa>=0.10
+pyworld>=0.3
+numpy
+scipy
+python-multipart
+aiofiles
+
+# dev
+pytest
+httpx
