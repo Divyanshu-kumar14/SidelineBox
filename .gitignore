@@ -1,0 +1,24 @@
+# Local dev artifacts — never commit
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+*.pyc
+
+# Runtime data
+*.db
+*.db-journal
+*.sqlite
+
+# Environment files (may contain local config/secrets)
+.env
+.env.*
+
+# Local tooling state
+.token-optimizer/
+
+# Virtual environments
+venv/
+.venv/
+
+# Logs
+*.log
