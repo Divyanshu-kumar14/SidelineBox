@@ -12,9 +12,11 @@ export default function Report() {
   const [athlete, setAthlete] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [injuries, setInjuries] = useState([]);
 
   useEffect(() => {
     api.getAthlete(id).then(setAthlete).catch(console.error);
+    api.getInjuries(id).then(setInjuries).catch(console.error);
 
     const fromState = location.state?.result;
     if (fromState) {
@@ -37,9 +39,9 @@ export default function Report() {
   if (!athlete || !result) {
     if (error) {
       return (
-        <div className="p-8 text-slate-400" role="alert">
+        <div className="p-8 text-slate-500" role="alert">
           {error}
-          <button onClick={() => window.print()} className="mt-4 block bg-blue-600 px-4 py-2 rounded-lg text-white">
+          <button onClick={() => window.print()} className="btn btn-primary mt-4 block">
             Print
           </button>
         </div>
@@ -48,16 +50,16 @@ export default function Report() {
     // Skeleton placeholder while the report loads
     return (
       <div className="max-w-3xl mx-auto space-y-6" role="status" aria-live="polite" aria-label="Loading report">
-        <div className="p-8 rounded-3xl border border-slate-700/50 bg-slate-800/40 space-y-6">
-          <div className="w-20 h-20 rounded-full bg-slate-700/60 animate-pulse mx-auto" />
+        <div className="p-8 rounded-2xl border border-slate-200 bg-white space-y-6">
+          <div className="w-20 h-20 rounded-full skeleton mx-auto" />
           <div className="space-y-3 text-center">
-            <div className="h-7 w-2/3 bg-slate-700/60 animate-pulse rounded-lg mx-auto" />
-            <div className="h-4 w-1/2 bg-slate-700/40 animate-pulse rounded-lg mx-auto" />
+            <div className="h-7 w-2/3 skeleton mx-auto" />
+            <div className="h-4 w-1/2 skeleton mx-auto" />
           </div>
         </div>
-        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 space-y-3">
+        <div className="card p-6 space-y-3">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-4 bg-slate-700/40 animate-pulse rounded" />
+            <div key={i} className="h-4 skeleton" />
           ))}
         </div>
       </div>
@@ -77,9 +79,9 @@ export default function Report() {
       ? 'Mild deviation detected. Consider secondary physical screening.'
       : 'Significant biomarker deviation detected. Immediate clinical evaluation required.';
 
-  const banner = isGreen ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-    : isYellow ? 'bg-yellow-500/15 border-yellow-500/40 text-yellow-300'
-    : 'bg-red-500/15 border-red-500/40 text-red-300';
+  const banner = isGreen ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+    : isYellow ? 'border-amber-300 bg-amber-50 text-amber-900'
+    : 'border-red-300 bg-red-50 text-red-900';
 
   const recordedAt = result.recorded_at
     ? new Date(result.recorded_at).toLocaleString()
@@ -91,53 +93,77 @@ export default function Report() {
       <div className="print:hidden flex justify-end">
         <button
           onClick={() => window.print()}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.98]"
+          className="btn btn-primary"
         >
           Print / Save as PDF
         </button>
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between border-b-2 border-slate-800 pb-4">
+      <div className="flex items-start justify-between border-b-2 border-slate-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold">Sideline Assessment Report</h1>
-          <p className="text-slate-400 mt-1">{athlete.name} · {athlete.team || ''}</p>
+          <h1 className="text-2xl font-bold text-slate-900">Sideline Assessment Report</h1>
+          <p className="text-slate-500 mt-1">{athlete.name} · {athlete.team || ''}</p>
         </div>
-        <div className="text-right text-sm text-slate-400">
+        <div className="text-right text-sm text-slate-500">
           <p>{recordedAt}</p>
           <p>Test #{result.id}</p>
         </div>
       </div>
 
       {/* Triage banner */}
-      <div className={`p-6 rounded-2xl border ${banner}`}>
+      <div className={`p-6 rounded-2xl border-2 ${banner}`}>
         <h2 className="text-3xl font-bold">{title}</h2>
         <p className="mt-1 opacity-90">{subtitle}</p>
       </div>
 
+      {/* Injury history — context only, never part of the z-score verdict */}
+      {injuries.length > 0 && (
+        <div className="card p-4 text-sm">
+          <p className="font-medium text-slate-800 mb-1.5">
+            Injury history on file ({injuries.length})
+          </p>
+          <ul className="space-y-1 text-slate-500">
+            {injuries.map(injury => (
+              <li key={injury.id}>
+                {new Date(injury.injury_date).toLocaleDateString(undefined, {
+                  year: 'numeric', month: 'short', day: 'numeric',
+                })}
+                {' · '}{injury.injury_type}
+                {injury.cleared ? ' · cleared' : ' · not cleared'}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs text-slate-400">
+            Context for staff decision-making only — this record does not influence the
+            z-score verdict above.
+          </p>
+        </div>
+      )}
+
       {/* Key metrics */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
-          <p className="text-xs uppercase tracking-wider text-slate-500">Max Z-Score</p>
-          <p className="text-2xl font-bold mt-1">{result.max_z_score.toFixed(2)}σ</p>
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-slate-400">Max Z-Score</p>
+          <p className="text-2xl font-bold mt-1 text-slate-900 tabular-nums">{result.max_z_score.toFixed(2)}σ</p>
         </div>
-        <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
-          <p className="text-xs uppercase tracking-wider text-slate-500">Deviations</p>
-          <p className="text-2xl font-bold mt-1">
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-slate-400">Deviations</p>
+          <p className="text-2xl font-bold mt-1 text-slate-900 tabular-nums">
             {result.deviations_count ?? 0}/{result.total_features ?? 0}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
-          <p className="text-xs uppercase tracking-wider text-slate-500">Assessment</p>
-          <p className="text-2xl font-bold mt-1 capitalize">{result.triage_status}</p>
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-slate-400">Assessment</p>
+          <p className="text-2xl font-bold mt-1 text-slate-900 capitalize">{result.triage_status}</p>
         </div>
       </div>
 
       {/* Feature table */}
-      <div className="rounded-xl border border-slate-700 overflow-hidden">
+      <div className="rounded-xl border border-slate-200 overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-slate-800/80 text-left text-slate-400 uppercase tracking-wider text-xs">
+            <tr className="bg-slate-50 text-left text-slate-400 uppercase tracking-wider text-xs">
               <th className="px-4 py-3">Biomarker</th>
               <th className="px-4 py-3">Value</th>
               <th className="px-4 py-3">Baseline (mean ± SD)</th>
@@ -147,20 +173,20 @@ export default function Report() {
           </thead>
           <tbody>
             {(result.breakdown ?? []).map(f => (
-              <tr key={f.name} className="border-t border-slate-800">
-                <td className="px-4 py-2.5 font-medium">{f.label}</td>
-                <td className="px-4 py-2.5 font-mono">
+              <tr key={f.name} className="border-t border-slate-100">
+                <td className="px-4 py-2.5 font-medium text-slate-800">{f.label}</td>
+                <td className="px-4 py-2.5 font-mono tabular-nums text-slate-700">
                   {f.sideline_value != null ? `${f.sideline_value.toFixed(3)}${f.unit ? ` ${f.unit}` : ''}` : '—'}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-slate-400">
+                <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500">
                   {f.baseline_mean != null
                     ? `${f.baseline_mean.toFixed(3)} ± ${f.baseline_sd.toFixed(3)}`
                     : '—'}
                 </td>
-                <td className={`px-4 py-2.5 font-mono ${Math.abs(f.z_score) > 2.5 ? 'text-red-400' : Math.abs(f.z_score) > 1.5 ? 'text-yellow-400' : 'text-slate-300'}`}>
+                <td className={`px-4 py-2.5 font-mono tabular-nums ${Math.abs(f.z_score) > 2.5 ? 'text-red-600' : Math.abs(f.z_score) > 1.5 ? 'text-amber-600' : 'text-slate-700'}`}>
                   {f.z_score >= 0 ? '+' : ''}{f.z_score.toFixed(2)}σ
                 </td>
-                <td className="px-4 py-2.5">{f.status}</td>
+                <td className="px-4 py-2.5 text-slate-600">{f.status}</td>
               </tr>
             ))}
           </tbody>
@@ -168,7 +194,7 @@ export default function Report() {
       </div>
 
       {/* Interpretation */}
-      <div className="text-sm text-slate-400 space-y-2">
+      <div className="text-sm text-slate-500 space-y-2">
         <p>
           Z-scores represent the number of standard deviations the current test deviates from the
           athlete's baseline. Values above 1.5σ flag as yellow (caution); values above 2.5σ flag as
@@ -180,7 +206,7 @@ export default function Report() {
       </div>
 
       {/* Mandatory framing */}
-      <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-200/90 text-sm">
+      <div className="framing-strip">
         <strong>Screening flag only. Not a medical diagnosis.</strong> When in doubt, sit them out —
         refer to a licensed medical professional.
       </div>

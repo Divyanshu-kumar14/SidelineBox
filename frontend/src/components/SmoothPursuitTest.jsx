@@ -7,23 +7,23 @@ export default function SmoothPursuitTest({ onComplete }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
-  
+
   const [status, setStatus] = useState("initializing"); // initializing, ready, running, complete
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
-  
+
   // Test state
   const targetX = useRef(50); // percentage 0-100
   const phase = useRef(0);
   const testDuration = 15000; // 15 seconds
-  
+
   // Data collection
   const earTimeSeries = useRef([]);
   const gazeXs = useRef([]);
   const gazeYs = useRef([]);
   const gazeSamples = useRef([]); // { x, y, t } with timestamps for latency computation
   const directionChanges = useRef([]);
-  
+
   const startTime = useRef(0);
   const landmarker = useRef(null);
   const requestRef = useRef(null);
@@ -33,13 +33,13 @@ export default function SmoothPursuitTest({ onComplete }) {
   // Initialize MediaPipe
   useEffect(() => {
     let active = true;
-    
+
     async function init() {
       try {
         const vision = await FilesetResolver.forVisionTasks(
           "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
         );
-        
+
         landmarker.current = await FaceLandmarker.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
@@ -49,13 +49,13 @@ export default function SmoothPursuitTest({ onComplete }) {
           runningMode: "VIDEO",
           numFaces: 1
         });
-        
+
         if (!active) return;
-        
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: { facingMode: "user", width: 640, height: 480 } 
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: 640, height: 480 }
         });
-        
+
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.onloadedmetadata = () => {
@@ -68,9 +68,9 @@ export default function SmoothPursuitTest({ onComplete }) {
         setError("Failed to access camera or initialize tracking.");
       }
     }
-    
+
     init();
-    
+
     return () => {
       active = false;
       if (videoRef.current && videoRef.current.srcObject) {
@@ -81,7 +81,7 @@ export default function SmoothPursuitTest({ onComplete }) {
   }, []);
 
   const calculateEAR = (landmarks) => {
-    // Simplified EAR calculation. MediaPipe landmarks 
+    // Simplified EAR calculation. MediaPipe landmarks
     // Left eye (approx): 33, 160, 158, 133, 153, 144
     const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
     // Vertical distances
@@ -94,20 +94,20 @@ export default function SmoothPursuitTest({ onComplete }) {
 
   const processFrame = useCallback((now) => {
     if (status !== "running") return;
-    
+
     if (!startTime.current) startTime.current = now;
     const elapsed = now - startTime.current;
     setProgress(Math.min((elapsed / testDuration) * 100, 100));
-    
+
     // Calculate target position (sinusoidal sweep)
     // 3 full cycles in 15 seconds -> 1 cycle per 5s
     const cycleTime = 5000;
     const phaseRaw = (elapsed % cycleTime) / cycleTime;
-    const sine = Math.sin(phaseRaw * Math.PI * 2); 
-    
+    const sine = Math.sin(phaseRaw * Math.PI * 2);
+
     // Target sweeps from 10% to 90% width
     targetX.current = 50 + (sine * 40);
-    
+
     // Detect direction change of target
     const currentDir = Math.sign(Math.cos(phaseRaw * Math.PI * 2));
     if (currentDir !== lastTargetDir.current && Math.abs(currentDir) > 0.1) {
@@ -119,17 +119,17 @@ export default function SmoothPursuitTest({ onComplete }) {
     // MediaPipe processing
     if (videoRef.current && landmarker.current) {
       const results = landmarker.current.detectForVideo(videoRef.current, performance.now());
-      
+
       const ctx = canvasRef.current.getContext('2d');
       ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      
+
       if (results.faceLandmarks && results.faceLandmarks.length > 0) {
         const landmarks = results.faceLandmarks[0];
-        
+
         // 1. EAR
         const ear = calculateEAR(landmarks);
         earTimeSeries.current.push(ear);
-        
+
         // 2. Iris/Gaze tracking (Left iris center approx 468)
         if (landmarks[468]) {
           const x = landmarks[468].x;
@@ -137,7 +137,7 @@ export default function SmoothPursuitTest({ onComplete }) {
           gazeXs.current.push(x);
           gazeYs.current.push(y);
           gazeSamples.current.push({ x, y, t: elapsed });
-          
+
           // Draw tracking overlay
           ctx.fillStyle = "#10b981"; // emerald
           ctx.beginPath();
@@ -146,7 +146,7 @@ export default function SmoothPursuitTest({ onComplete }) {
         }
       }
     }
-    
+
     if (elapsed >= testDuration) {
       finishTest();
     } else {
@@ -250,44 +250,44 @@ export default function SmoothPursuitTest({ onComplete }) {
 
   return (
     <div className="flex flex-col gap-4 w-full max-w-2xl mx-auto">
-      <div 
+      <div
         ref={containerRef}
-        className="relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-slate-700"
+        className="relative w-full aspect-video bg-slate-950 rounded-xl overflow-hidden border border-slate-700"
       >
-        <video 
-          ref={videoRef} 
+        <video
+          ref={videoRef}
           className="absolute inset-0 w-full h-full object-cover opacity-50"
-          playsInline 
-          muted 
+          playsInline
+          muted
         />
-        <canvas 
+        <canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full object-cover"
           width={640}
           height={480}
         />
-        
+
         {/* Target Dot */}
         {status === "running" && (
-          <div 
+          <div
             className="absolute top-1/2 w-8 h-8 -mt-4 -ml-4 bg-red-500 rounded-full shadow-[0_0_15px_rgba(239,68,68,0.8)] z-10"
             style={{ left: `${targetX.current}%` }}
           />
         )}
-        
+
         {status === "initializing" && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm" role="status">
             <p className="text-slate-300 animate-pulse">Initializing Camera & Tracker...</p>
           </div>
         )}
-        
+
         {status === "complete" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 backdrop-blur-sm gap-2">
             <CheckCircle2 className="w-12 h-12 text-emerald-500" />
             <p className="text-emerald-400 font-medium text-lg">Test Complete</p>
           </div>
         )}
-        
+
         {error && (
           <div className="absolute inset-0 flex items-center justify-center bg-red-900/90 backdrop-blur-sm text-center p-4">
             <p className="text-red-200">{error}</p>
@@ -295,32 +295,32 @@ export default function SmoothPursuitTest({ onComplete }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[200px]">
           {status === "running" ? (
             <div
-              className="w-full h-2 bg-slate-800 rounded-full overflow-hidden"
+              className="w-full h-2 bg-slate-100 border border-slate-200 rounded-full overflow-hidden"
               role="progressbar"
               aria-label="Test progress"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(progress)}
             >
-              <div 
-                className="h-full bg-blue-500 transition-all duration-100 ease-linear"
+              <div
+                className="h-full bg-primary-600 transition-all duration-100 ease-linear"
                 style={{ width: `${progress}%` }}
               />
             </div>
           ) : (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-500">
               Follow the red dot with your eyes. Keep your head completely still.
             </p>
           )}
         </div>
-        
+
         <div className="flex gap-3">
           {(status === "initializing" || status === "ready" || error) && (
-            <button 
+            <button
               onClick={() => {
                 setStatus("complete");
                 if (videoRef.current && videoRef.current.srcObject) {
@@ -328,15 +328,15 @@ export default function SmoothPursuitTest({ onComplete }) {
                 }
                 onComplete(generateMockOcularData({ trauma: false }));
               }}
-              className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.98]"
+              className="btn btn-secondary"
             >
               Skip Camera (Mock)
             </button>
           )}
           {status === "ready" && (
-            <button 
+            <button
               onClick={startTest}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 active:scale-[0.98]"
+              className="btn btn-primary"
             >
               Start Target
             </button>

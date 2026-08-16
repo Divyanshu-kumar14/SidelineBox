@@ -1,40 +1,127 @@
 @import "tailwindcss";
 
+/* ============================================================
+   SidelineBox design system — "clinical-grade calm authority"
+   Light clinical shell · one restrained medical-blue accent ·
+   dark "monitor" scopes reserved for live capture instruments
+   ============================================================ */
+
 @theme {
-  --color-slate-50: #f8fafc;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
-  
-  --color-blue-400: #60a5fa;
-  --color-blue-500: #3b82f6;
-  --color-blue-600: #2563eb;
-  
-  --color-emerald-400: #34d399;
-  --color-emerald-500: #10b981;
-  
-  --color-yellow-400: #facc15;
-  --color-yellow-500: #eab308;
-  
-  --color-red-400: #f87171;
-  --color-red-500: #ef4444;
-  --color-red-600: #dc2626;
-  --color-red-900: #7f1d1d;
-  --color-red-950: #450a0a;
+  /* --- Typography ------------------------------------------ */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+
+  /* --- Brand: restrained hospital blue --------------------- */
+  --color-primary-50: #eef5fc;
+  --color-primary-100: #d8e8f8;
+  --color-primary-200: #b3d1f1;
+  --color-primary-300: #82b3e6;
+  --color-primary-400: #4a8fd8;
+  --color-primary-500: #1e72c9;
+  --color-primary-600: #005eb8;
+  --color-primary-700: #004a93;
+  --color-primary-800: #003a73;
+  --color-primary-900: #00294f;
+
+  /* --- Motion ---------------------------------------------- */
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fade-in 0.3s ease-out both;
+  --animate-scale-in: scale-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pop-in: pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.92); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* --- Base -------------------------------------------------- */
+html {
+  color-scheme: light;
 }
 
 body {
-  background-color: var(--color-slate-950);
-  color: var(--color-slate-50);
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-800);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--color-primary-100);
+  color: var(--color-primary-900);
+}
+
+/* ============================================================
+   Component classes — one definition per component, used
+   consistently across every screen.
+   ============================================================ */
+@layer components {
+  /* Buttons — 8px radius, one primary per view */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium
+      transition-all duration-150 cursor-pointer
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white
+      active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary { @apply bg-primary-600 text-white hover:bg-primary-700 shadow-sm; }
+  .btn-secondary { @apply bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:border-slate-400; }
+  .btn-ghost { @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-soft-emerald { @apply bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100; }
+  .btn-soft-red { @apply bg-red-50 text-red-800 border border-red-200 hover:bg-red-100; }
+  .btn-lg { @apply px-6 py-3 text-base; }
+
+  /* Inputs */
+  .input {
+    @apply w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-slate-900
+      placeholder:text-slate-400
+      focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all;
+  }
+  .label { @apply block text-sm font-medium text-slate-700; }
+
+  /* Surfaces — hairline borders do the structural work */
+  .card { @apply bg-white border border-slate-200 rounded-xl; }
+  .card-interactive { @apply transition-all hover:border-primary-300 hover:shadow-md hover:shadow-slate-900/5; }
+
+  /* Status chips — icon + text + color, never color alone */
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium; }
+  .chip-good { @apply border-emerald-200 bg-emerald-50 text-emerald-700; }
+  .chip-warn { @apply border-amber-200 bg-amber-50 text-amber-700; }
+  .chip-bad { @apply border-red-200 bg-red-50 text-red-700; }
+  .chip-neutral { @apply border-slate-200 bg-slate-100 text-slate-600; }
+
+  /* Typography helpers */
+  .page-title { @apply text-3xl font-bold tracking-tight text-slate-900; }
+  .page-sub { @apply mt-1 text-slate-500; }
+  .section-label { @apply text-xs font-semibold uppercase tracking-wider text-slate-400; }
+
+  /* Dark "monitor" scope — reserved for live capture instruments */
+  .scope { @apply relative overflow-hidden rounded-xl border border-slate-700 bg-slate-900; }
+
+  /* Mandatory framing element — amber, persistent, non-dismissible */
+  .framing-strip {
+    @apply flex items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900;
+  }
+  .framing-strip strong { @apply text-amber-950; }
+
+  .skeleton { @apply animate-pulse rounded-lg bg-slate-200/80; }
 }
 
 @media print {
   header, footer, nav, button { display: none !important; }
-  body { background: white !important; }
+  body { background: #fff !important; }
 }
