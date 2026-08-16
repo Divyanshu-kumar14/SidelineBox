@@ -95,9 +95,6 @@ timeline to guide return-to-play decisions.
 ./demo.sh --stop     # stop both servers
 ```
 
-Open **http://localhost:5173**. A 4-minute judge walkthrough with the exact demo
-script lives in [`docs/DEMO_WALKTHROUGH.md`](docs/DEMO_WALKTHROUGH.md).
-
 ### Manual setup
 
 ```bash
