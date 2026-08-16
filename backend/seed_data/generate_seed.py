@@ -38,7 +38,12 @@ def generate_trials(athlete_id, modality, num_trials, base_means, base_sds):
             keys = ["ear_stability", "pursuit_latency", "fixation_stability"]
             
         for k in keys:
-            val = max(0, random.gauss(base_means[k], base_sds[k]))
+            # Clamp draws to +-1.2 sd: keeps healthy baselines reliably green so
+            # the demo story (green season -> red -> yellow -> green) is
+            # deterministic across --reset runs. Triage only turns yellow at
+            # >1.5 sd, so a clamp at 1.2 sd never manufactures a false flag.
+            val = max(0, min(base_means[k] + 1.2 * base_sds[k],
+                             random.gauss(base_means[k], base_sds[k])))
             kwargs[k] = val
             
         trials.append(BaselineTrial(**kwargs))

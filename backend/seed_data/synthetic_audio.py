@@ -59,8 +59,15 @@ def synth_audio_wav_bytes(**tone_params):
 
 
 def synth_ocular(pursuit_latency, ear_std=0.008, fixation_stability=0.006):
+    # Draws are clamped to +-1.2 sd (same policy as generate_trials baseline
+    # draws): keeps the estimated ear_stability of healthy scenario tests
+    # reliably under the 1.5-sd yellow threshold, so the demo story colors
+    # (green season -> red -> yellow -> green) are deterministic across resets.
+    ear = np.random.normal(0.3, ear_std, 60).clip(
+        0.3 - 1.2 * ear_std, 0.3 + 1.2 * ear_std
+    )
     return {
-        "ear_timeseries": [round(float(v), 5) for v in np.random.normal(0.3, ear_std, 60)],
+        "ear_timeseries": [round(float(v), 5) for v in ear],
         "pursuit_latency": float(pursuit_latency),
         "fixation_stability": fixation_stability,
     }
